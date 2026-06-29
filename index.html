@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Produtividade de Híbridos</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;color:#F2EEDF;min-height:100vh;background:#15140F}
+    ::-webkit-scrollbar{height:6px;width:6px}
+    ::-webkit-scrollbar-thumb{background:#3B3725;border-radius:3px}
+    .font-head{font-family:'Fraunces',serif}
+    .font-mono{font-family:'JetBrains Mono',monospace}
+    .tab-btn{padding:10px 14px;font-size:13px;font-weight:500;background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;color:#A39C82;font-family:'Inter',sans-serif;transition:color .15s;white-space:nowrap}
+    .tab-btn.active{color:#D7A92E;border-bottom-color:#D7A92E}
+    .tab-btn:hover{color:#F2EEDF}
+    .kpi-card{padding:14px;background:#1E1C15;border:1px solid #3B3725;border-radius:6px;display:flex;flex-direction:column;gap:5px}
+    .kpi-label{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#A39C82}
+    .kpi-value{font-family:'Fraunces',serif;font-size:26px;line-height:1;color:#F2EEDF}
+    .kpi-sub{font-size:11px;color:#A39C82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .chart-box{background:#1E1C15;border:1px solid #3B3725;border-radius:6px;padding:16px}
+    .card-table{background:#1E1C15;border:1px solid #3B3725;border-radius:6px;overflow-x:auto}
+    .card-table table{width:100%;border-collapse:collapse;font-size:13px}
+    .card-table th{text-align:left;padding:9px 14px;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#A39C82;border-bottom:1px solid #3B3725;white-space:nowrap}
+    .card-table td{padding:9px 14px;border-bottom:1px solid #3B3725}
+    .card-table tbody tr:hover{background:#27241A;cursor:pointer}
+    .card-table tbody tr:last-child td{border-bottom:none}
+    .badge{padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;color:#15140F}
+    .search-input{background:#27241A;border:1px solid #3B3725;border-radius:4px;padding:8px 12px 8px 34px;color:#F2EEDF;font-size:14px;width:100%;max-width:360px;font-family:'Inter',sans-serif}
+    .search-input:focus{outline:none;border-color:#D7A92E}
+    .search-input::placeholder{color:#A39C82}
+    .safra-check{display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;color:#A39C82}
+    .safra-check input{accent-color:#D7A92E}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;background:#27241A;border:1px solid #3B3725;border-radius:4px;color:#A39C82;cursor:pointer;font-family:'Inter',sans-serif;transition:color .15s}
+    .back-btn:hover{color:#F2EEDF}
+    .btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:600;background:#D7A92E;color:#15140F;border:none;border-radius:4px;cursor:pointer;font-family:'Inter',sans-serif;transition:opacity .15s}
+    .btn-primary:hover{opacity:.85}
+    .btn-secondary{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:500;background:transparent;color:#A39C82;border:1px solid #3B3725;border-radius:4px;cursor:pointer;font-family:'Inter',sans-serif;transition:color .15s}
+    .btn-secondary:hover{color:#F2EEDF;border-color:#A39C82}
+    .sync-dot{width:8px;height:8px;border-radius:50%;background:#7FA15A;display:inline-block;animation:pulse 2s infinite}
+    .sync-err{width:8px;height:8px;border-radius:50%;background:#B4632A;display:inline-block}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    #toast{position:fixed;bottom:20px;right:16px;z-index:200;padding:11px 16px;border-radius:6px;font-size:13px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;max-width:280px}
+    #toast.show{opacity:1}
+    #toast.success{background:#7FA15A;color:#fff}
+    #toast.error{background:#B4632A;color:#fff}
+    #toast.info{background:#5B8DEF;color:#fff}
+    /* Matriz híbrido x RTV */
+    .matrix-table{width:100%;border-collapse:collapse;font-size:12px}
+    .matrix-table th{padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:#A39C82;border-bottom:1px solid #3B3725;border-right:1px solid #3B3725;white-space:nowrap}
+    .matrix-table td{padding:7px 10px;border-bottom:1px solid #27241A;border-right:1px solid #27241A;text-align:center}
+    .matrix-table td:first-child{text-align:left;font-weight:600;color:#F2EEDF;border-right:1px solid #3B3725;white-space:nowrap}
+    .matrix-table tr:last-child td{border-bottom:none}
+    .cell-heat-0{background:transparent}
+    .cell-heat-1{background:rgba(215,169,46,.10)}
+    .cell-heat-2{background:rgba(215,169,46,.22)}
+    .cell-heat-3{background:rgba(215,169,46,.38)}
+    .cell-heat-4{background:rgba(127,161,90,.30)}
+    .cell-heat-5{background:rgba(127,161,90,.55)}
+    .media-geral-row td{background:#27241A!important;font-weight:700;color:#D7A92E}
+    /* Painel senha */
+    #pwdPanel{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:300;align-items:center;justify-content:center;padding:20px}
+    #pwdPanel.open{display:flex}
+    .pwd-box{background:#1E1C15;border:1px solid #3B3725;border-radius:10px;padding:28px 24px;width:100%;max-width:340px}
+    .pwd-title{font-family:'Fraunces',serif;font-size:19px;margin-bottom:6px}
+    .pwd-sub{font-size:13px;color:#A39C82;margin-bottom:16px;line-height:1.5}
+    .pwd-input{background:#27241A;border:1px solid #3B3725;border-radius:6px;padding:12px 14px;color:#F2EEDF;font-size:16px;width:100%;font-family:'Inter',sans-serif;margin-bottom:10px;outline:none}
+    .pwd-input:focus{border-color:#D7A92E}
+    .pwd-error{color:#B4632A;font-size:12px;margin-bottom:10px;display:none}
+    .pwd-btns{display:flex;gap:8px;justify-content:flex-end}
+  </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- Painel senha -->
+<div id="pwdPanel">
+  <div class="pwd-box">
+    <div class="pwd-title">🔐 Acesso Restrito</div>
+    <div class="pwd-sub">Digite a senha para atualizar o link da planilha.</div>
+    <input type="password" class="pwd-input" id="pwdInput" placeholder="Senha" autocomplete="current-password">
+    <div class="pwd-error" id="pwdError">Senha incorreta. Tente novamente.</div>
+    <div class="pwd-btns">
+      <button class="btn-secondary" onclick="closePwd()">Cancelar</button>
+      <button class="btn-primary" id="pwdConfirm">Confirmar ↵</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="border-b" style="border-color:#3B3725;background:repeating-linear-gradient(115deg,#1E1C15 0px,#1E1C15 18px,#15140F 18px,#15140F 36px)">
+  <div class="max-w-7xl mx-auto px-4 pt-5 pb-0">
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-4">
+      <div>
+        <div class="font-mono text-xs text-yellow-500 flex items-center gap-2" style="color:#D7A92E;letter-spacing:.14em">
+          🌱 ACOMPANHAMENTO DE CAMPO
+        </div>
+        <h1 class="font-head text-3xl font-semibold mt-1">Produtividade de Híbridos</h1>
+        <p class="text-sm mt-1" style="color:#A39C82" id="subtitle">Carregando...</p>
+      </div>
+      <div class="flex flex-col items-end gap-2">
+        <div class="flex gap-2 flex-wrap justify-end">
+          <button class="btn-primary" id="btnSync">↻ Atualizar</button>
+          <button class="btn-secondary" id="btnConfig">⚙ Planilha</button>
+        </div>
+        <div class="font-mono text-xs flex items-center gap-2" style="color:#A39C82" id="syncStatus">
+          <span class="sync-dot"></span> conectado ao Google Sheets
+        </div>
+      </div>
+    </div>
+    <div id="errorBar" style="display:none" class="flex items-start gap-2 p-3 text-sm rounded mb-3" style="background:#27241A;border:1px solid #B4632A">
+      <span style="color:#B4632A">⚠</span><span id="errorMsg" style="color:#F2EEDF"></span>
+    </div>
+    <!-- Tabs -->
+    <div class="flex gap-0 -mb-px overflow-x-auto" id="tabBar" style="scrollbar-width:none">
+      <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+      <button class="tab-btn" data-tab="hibridos">🌿 Híbridos</button>
+      <button class="tab-btn" data-tab="rtv">👤 RTV</button>
+      <button class="tab-btn" data-tab="clientes">👥 Clientes</button>
+      <button class="tab-btn" data-tab="municipios">📍 Municípios</button>
+      <button class="tab-btn" data-tab="matriz">🔬 Híbrido × RTV</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-5">
+  <div class="flex flex-wrap items-center gap-3 mb-5">
+    <div class="relative">
+      <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#A39C82;font-size:12px">🔍</span>
+      <input type="text" id="searchInput" class="search-input" placeholder="Pesquisar híbrido, RTV, cliente...">
+    </div>
+    <div class="flex flex-wrap gap-3" id="safraChecks"></div>
+  </div>
+  <div id="tabContent"></div>
+</main>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+var ADMIN_PASSWORD = 'agro2024';
+var SHEET_URL_KEY  = 'hibridos-sheet-url';
+var DEFAULT_CSV    = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRWJn8nM8Xo8tK51uJ-9cFn7logTtcU6JjYr94lckJS0l5SvDxkFuEUg81Q2lxNheyNQ9fmuyp7OEBb/pub?output=csv';
+var POLL_MS        = 30000; // 30s
+
+// ── CORES ─────────────────────────────────────────────────────────────────────
+var C = {gold:'#D7A92E',green:'#7FA15A',rust:'#B4632A',blue:'#5B8DEF',purple:'#A97BF4'};
+var TIPO_COLOR = {ENSAIO:C.green,COMERCIAL:C.gold,'LADO A LADO':C.blue};
+var CHART_COLORS = [C.gold,C.green,C.blue,C.purple,C.rust,'#4ECDC4','#FF6B6B','#95E1D3','#F38181','#AA96DA'];
+
+// ── ESTADO ────────────────────────────────────────────────────────────────────
+var records = [];
+var activeTab = 'dashboard';
+var detailView = null;
+var searchTerm = '';
+var selectedSafras = [];
+var charts = {};
+var _pwdAction = null;
+var csvUrl = localStorage.getItem(SHEET_URL_KEY) || DEFAULT_CSV;
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function fmt(n){ var x=Number(n); return isNaN(x)?'-':(Number.isInteger(x)?String(x):x.toFixed(1)); }
+function avg(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function uniq(arr){ return [...new Set(arr.filter(v=>v!=null&&String(v).trim()!=''))].sort(); }
+function norm(s){ return String(s==null?'':s).trim(); }
+
+function showToast(msg,type){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.className='show '+(type||'info');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='',3200);
+}
+function showError(msg){
+  var b=document.getElementById('errorBar');
+  if(msg){b.style.display='flex';document.getElementById('errorMsg').textContent=msg;}
+  else b.style.display='none';
+}
+
+// ── SENHA ─────────────────────────────────────────────────────────────────────
+function openPwd(action){
+  _pwdAction=action;
+  document.getElementById('pwdInput').value='';
+  document.getElementById('pwdError').style.display='none';
+  document.getElementById('pwdPanel').classList.add('open');
+  setTimeout(()=>document.getElementById('pwdInput').focus(),150);
+}
+function closePwd(){
+  document.getElementById('pwdPanel').classList.remove('open');
+  _pwdAction=null;
+}
+function confirmPwd(){
+  var v=document.getElementById('pwdInput').value;
+  if(v!==ADMIN_PASSWORD){
+    document.getElementById('pwdError').style.display='block';
+    document.getElementById('pwdInput').value='';
+    document.getElementById('pwdInput').focus();
+    return;
+  }
+  closePwd(); if(_pwdAction) _pwdAction();
+}
+document.getElementById('pwdConfirm').addEventListener('click',confirmPwd);
+document.getElementById('pwdInput').addEventListener('keydown',e=>{ if(e.key==='Enter') confirmPwd(); });
+document.getElementById('pwdPanel').addEventListener('click',function(e){ if(e.target===this) closePwd(); });
+
+// ── CONFIG PLANILHA ───────────────────────────────────────────────────────────
+document.getElementById('btnConfig').addEventListener('click',function(){
+  openPwd(function(){
+    var url=prompt('Cole o link CSV do Google Sheets (pub?output=csv):',csvUrl);
+    if(!url||!url.trim()) return;
+    url=url.trim();
+    if(!url.includes('output=csv')&&!url.includes('pub?')){
+      showToast('Link inválido. Use o link de publicação CSV.','error'); return;
+    }
+    csvUrl=url;
+    localStorage.setItem(SHEET_URL_KEY,url);
+    fetchAndRender();
+    showToast('Link atualizado! Carregando dados...','success');
+  });
+});
+
+// ── FETCH CSV ─────────────────────────────────────────────────────────────────
+function parseCSV(text){
+  var lines=text.split('\n').map(l=>l.replace(/\r/,''));
+  if(!lines.length) throw new Error('Planilha vazia.');
+
+  // detecta cabeçalho
+  var headerIdx=-1, cm={};
+  for(var i=0;i<Math.min(lines.length,5);i++){
+    var cols=splitCSVLine(lines[i]).map(c=>norm(c).toUpperCase());
+    if(cols.some(c=>c.includes('HIBR'))){
+      headerIdx=i;
+      cols.forEach(function(c,idx){
+        if(c.includes('HIBR')||c==='HIBRIDO'||c==='HÍBRIDO') cm.hibrido=idx;
+        else if(c.includes('PRODUT')) cm.produtividade=idx;
+        else if(c.includes('MUNIC')) cm.municipio=idx;
+        else if(c.includes('TIPO')) cm.tipo=idx;
+        else if(c==='CLIENTE') cm.cliente=idx;
+        else if(c==='SAFRA') cm.safra=idx;
+        else if(c.includes('RTV')) cm.rtv=idx;
+      });
+      break;
+    }
+  }
+  if(headerIdx===-1) throw new Error('Cabeçalho não encontrado. Certifique que a planilha tem a coluna HIBRIDO.');
+  if(cm.hibrido===undefined||cm.produtividade===undefined) throw new Error('Colunas HIBRIDO e PRODUTIVIDADE são obrigatórias.');
+
+  var result=[];
+  for(var i=headerIdx+1;i<lines.length;i++){
+    var row=splitCSVLine(lines[i]);
+    var hib=norm(row[cm.hibrido]||'');
+    var prodRaw=norm(row[cm.produtividade]||'').replace(',','.');
+    var prod=parseFloat(prodRaw);
+    if(!hib||isNaN(prod)) continue;
+    result.push({
+      hibrido: hib,
+      produtividade: prod,
+      municipio: cm.municipio!==undefined ? norm(row[cm.municipio]||'') : '',
+      tipo: cm.tipo!==undefined ? norm(row[cm.tipo]||'').toUpperCase() : '',
+      cliente: cm.cliente!==undefined ? norm(row[cm.cliente]||'') : '',
+      safra: cm.safra!==undefined ? norm(row[cm.safra]||'') : '',
+      rtv: cm.rtv!==undefined ? norm(row[cm.rtv]||'') : '',
+    });
+  }
+  if(!result.length) throw new Error('Nenhum registro válido encontrado.');
+  return result;
+}
+
+function splitCSVLine(line){
+  var result=[],cur='',inQ=false;
+  for(var i=0;i<line.length;i++){
+    var ch=line[i];
+    if(ch==='"'){ inQ=!inQ; continue; }
+    if(ch===','&&!inQ){ result.push(cur); cur=''; continue; }
+    cur+=ch;
+  }
+  result.push(cur);
+  return result;
+}
+
+async function fetchCSV(){
+  var url=csvUrl+'&t='+Date.now();
+  var r=await fetch(url);
+  if(!r.ok) throw new Error('Erro ao buscar planilha (HTTP '+r.status+')');
+  return r.text();
+}
+
+async function fetchAndRender(silent){
+  try {
+    var text=await fetchCSV();
+    records=parseCSV(text);
+    if(!silent) showToast('✅ '+records.length+' registros carregados','success');
+    showError('');
+    setSyncOk();
+    if(!selectedSafras.length) selectedSafras=getAllSafras().slice();
+    renderAll();
+  } catch(e){
+    setSyncErr();
+    showError('Erro ao carregar planilha: '+e.message+' — Verifique se o link CSV está correto e a planilha está publicada.');
+    if(!silent) showToast('❌ '+e.message,'error');
+  }
+}
+
+function setSyncOk(){
+  document.getElementById('syncStatus').innerHTML='<span class="sync-dot"></span> sincronizado com Google Sheets';
+}
+function setSyncErr(){
+  document.getElementById('syncStatus').innerHTML='<span class="sync-err"></span> erro de conexão';
+}
+
+document.getElementById('btnSync').addEventListener('click',()=>fetchAndRender(false));
+
+// ── POLLING ───────────────────────────────────────────────────────────────────
+setInterval(()=>fetchAndRender(true), POLL_MS);
+
+// ── FILTROS ───────────────────────────────────────────────────────────────────
+function getAllSafras(){ return uniq(records.map(r=>r.safra||'')).sort().reverse(); }
+
+function getFiltered(){
+  var q=searchTerm.toLowerCase();
+  return records.filter(function(r){
+    if(selectedSafras.length&&selectedSafras.indexOf(r.safra)<0) return false;
+    if(q){
+      var blob=(r.hibrido+' '+r.municipio+' '+r.cliente+' '+r.tipo+' '+r.safra+' '+r.rtv).toLowerCase();
+      if(blob.indexOf(q)<0) return false;
+    }
+    return true;
+  });
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────────
+function destroyCharts(){
+  Object.keys(charts).forEach(k=>{ try{if(charts[k])charts[k].destroy();}catch(e){} });
+  charts={};
+}
+
+// ── KPI ───────────────────────────────────────────────────────────────────────
+function kpiHTML(label,value,sub){
+  return '<div class="kpi-card"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+value+'</div>'+(sub?'<div class="kpi-sub">'+sub+'</div>':'')+'</div>';
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  activeTab=tab; detailView=null;
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  renderTab();
+}
+document.querySelectorAll('.tab-btn').forEach(t=>t.addEventListener('click',()=>switchTab(t.dataset.tab)));
+document.getElementById('searchInput').addEventListener('input',function(e){
+  searchTerm=e.target.value.trim(); renderTab();
+});
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderTab(){
+  destroyCharts();
+  if(detailView) return renderDetail();
+  if(activeTab==='dashboard') renderDashboard();
+  else if(activeTab==='hibridos') renderHibridos();
+  else if(activeTab==='rtv') renderRTV();
+  else if(activeTab==='clientes') renderClientes();
+  else if(activeTab==='municipios') renderMunicipios();
+  else if(activeTab==='matriz') renderMatriz();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  var data=getFiltered();
+  if(!data.length){ document.getElementById('tabContent').innerHTML='<div class="chart-box text-center py-10" style="color:#A39C82">Nenhum registro encontrado.</div>'; return; }
+  var vals=data.map(r=>r.produtividade);
+  var top=data.reduce((a,b)=>b.produtividade>a.produtividade?b:a);
+  var med=avg(vals);
+  var nRTV=uniq(data.map(r=>r.rtv)).length;
+  var nC=uniq(data.map(r=>r.cliente)).length;
+  var nM=uniq(data.map(r=>r.municipio)).length;
+
+  var html='<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">'+
+    kpiHTML('Safras',selectedSafras.join(', '),'')+
+    kpiHTML('Maior Prod.',fmt(top.produtividade),top.hibrido+' · '+top.rtv)+
+    kpiHTML('Média Geral',fmt(med),data.length+' registros')+
+    kpiHTML('RTVs',nRTV,nC+' clientes')+
+    kpiHTML('Municípios',nM,'')+
+    '</div>';
+
+  html+='<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">';
+  html+='<div class="chart-box"><div class="font-head text-base mb-3">Top Híbridos por Média</div><div id="chtTopH"></div></div>';
+  html+='<div class="chart-box"><div class="font-head text-base mb-3">Evolução por Safra</div><div id="chtSafra"></div></div>';
+  html+='</div>';
+  html+='<div class="chart-box"><div class="font-head text-base mb-3">Média por RTV</div><div id="chtRTV"></div></div>';
+
+  document.getElementById('tabContent').innerHTML=html;
+
+  // Top híbridos
+  var byH={};
+  data.forEach(r=>{ if(!byH[r.hibrido]) byH[r.hibrido]=[]; byH[r.hibrido].push(r.produtividade); });
+  var hybs=Object.keys(byH).map(h=>({h,m:avg(byH[h])})).sort((a,b)=>b.m-a.m).slice(0,10);
+  charts.topH=new ApexCharts(document.getElementById('chtTopH'),{
+    chart:{type:'bar',height:260,background:'transparent',toolbar:{show:false}},
+    series:[{name:'Média',data:hybs.map(h=>+fmt(h.m))}],
+    xaxis:{categories:hybs.map(h=>h.h),labels:{style:{colors:'#A39C82',fontSize:'11px'}}},
+    yaxis:{labels:{style:{colors:'#A39C82'}}},
+    colors:[C.gold],plotOptions:{bar:{borderRadius:4}},
+    grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+  }); charts.topH.render();
+
+  // Safra
+  var safras=getAllSafras().filter(s=>selectedSafras.indexOf(s)>=0).sort();
+  var sMedia=safras.map(s=>{ var sd=data.filter(r=>r.safra===s); return sd.length?+fmt(avg(sd.map(r=>r.produtividade))):0; });
+  charts.safra=new ApexCharts(document.getElementById('chtSafra'),{
+    chart:{type:'line',height:260,background:'transparent',toolbar:{show:false}},
+    series:[{name:'Média',data:sMedia}],
+    xaxis:{categories:safras,labels:{style:{colors:'#A39C82'}}},
+    yaxis:{labels:{style:{colors:'#A39C82'}}},
+    colors:[C.green],stroke:{width:3,curve:'smooth'},markers:{size:5},
+    grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+  }); charts.safra.render();
+
+  // RTV
+  var byR={};
+  data.forEach(r=>{ var k=r.rtv||'SEM RTV'; if(!byR[k]) byR[k]=[]; byR[k].push(r.produtividade); });
+  var rtvs=Object.keys(byR).map(r=>({r,m:avg(byR[r]),n:byR[r].length})).sort((a,b)=>b.m-a.m);
+  charts.rtv=new ApexCharts(document.getElementById('chtRTV'),{
+    chart:{type:'bar',height:200,background:'transparent',toolbar:{show:false}},
+    series:[{name:'Média',data:rtvs.map(r=>+fmt(r.m))}],
+    xaxis:{categories:rtvs.map(r=>r.r),labels:{style:{colors:'#A39C82',fontSize:'11px'}}},
+    yaxis:{labels:{style:{colors:'#A39C82'}}},
+    colors:[C.purple],plotOptions:{bar:{borderRadius:4}},
+    grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark',
+      y:{formatter:(v,{dataPointIndex})=>'Média: '+v+' ('+rtvs[dataPointIndex].n+' reg.)'}}
+  }); charts.rtv.render();
+}
+
+// ── HÍBRIDOS ──────────────────────────────────────────────────────────────────
+function renderHibridos(){
+  var data=getFiltered();
+  var byH={};
+  data.forEach(r=>{ if(!byH[r.hibrido]) byH[r.hibrido]=[]; byH[r.hibrido].push(r); });
+  var hybs=Object.keys(byH).map(h=>{
+    var vs=byH[h].map(r=>r.produtividade);
+    return {hibrido:h,qtd:vs.length,media:avg(vs),max:Math.max(...vs),min:Math.min(...vs)};
+  }).sort((a,b)=>b.media-a.media);
+
+  var html='<div class="card-table"><table><thead><tr><th>#</th><th>Híbrido</th><th>Áreas</th><th>Média</th><th>Máx</th><th>Mín</th></tr></thead><tbody>'+
+    hybs.map((h,i)=>'<tr data-detail="hibrido:'+h.hibrido+'"><td style="color:#A39C82">'+(i+1)+'</td><td class="font-semibold">'+h.hibrido+'</td><td>'+h.qtd+'</td><td style="color:#D7A92E;font-weight:600">'+fmt(h.media)+'</td><td style="color:#A39C82">'+fmt(h.max)+'</td><td style="color:#A39C82">'+fmt(h.min)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  document.getElementById('tabContent').innerHTML=html;
+  bindDetailLinks();
+}
+
+// ── RTV ───────────────────────────────────────────────────────────────────────
+function renderRTV(){
+  var data=getFiltered();
+  var byR={};
+  data.forEach(r=>{ var k=r.rtv||'SEM RTV'; if(!byR[k]) byR[k]=[]; byR[k].push(r); });
+  var rtvs=Object.keys(byR).map(r=>{
+    var vs=byR[r];
+    var prods=vs.map(v=>v.produtividade);
+    return {rtv:r,areas:vs.length,hibridos:uniq(vs.map(v=>v.hibrido)).length,
+      municipios:uniq(vs.map(v=>v.municipio)).length,media:avg(prods),max:Math.max(...prods)};
+  }).sort((a,b)=>b.media-a.media);
+
+  var html='<div class="card-table"><table><thead><tr><th>#</th><th>RTV</th><th>Áreas</th><th>Híbridos</th><th>Municípios</th><th>Média</th><th>Máxima</th></tr></thead><tbody>'+
+    rtvs.map((r,i)=>'<tr data-detail="rtv:'+r.rtv+'"><td style="color:#A39C82">'+(i+1)+'</td><td class="font-semibold">'+r.rtv+'</td><td>'+r.areas+'</td><td>'+r.hibridos+'</td><td>'+r.municipios+'</td><td style="color:#D7A92E;font-weight:600">'+fmt(r.media)+'</td><td style="color:#A39C82">'+fmt(r.max)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  document.getElementById('tabContent').innerHTML=html;
+  bindDetailLinks();
+}
+
+// ── CLIENTES ──────────────────────────────────────────────────────────────────
+function renderClientes(){
+  var data=getFiltered();
+  var byC={};
+  data.forEach(r=>{ var k=r.cliente||'SEM CLIENTE'; if(!byC[k]) byC[k]=[]; byC[k].push(r); });
+  var clis=Object.keys(byC).map(c=>{
+    var vs=byC[c];
+    return {cliente:c,areas:vs.length,municipios:uniq(vs.map(r=>r.municipio)).length,max:Math.max(...vs.map(r=>r.produtividade))};
+  }).sort((a,b)=>b.areas-a.areas);
+
+  var html='<div class="card-table"><table><thead><tr><th>Cliente</th><th>Áreas</th><th>Municípios</th><th>Maior Prod.</th></tr></thead><tbody>'+
+    clis.map(c=>'<tr data-detail="cliente:'+c.cliente+'"><td class="font-semibold">'+c.cliente+'</td><td>'+c.areas+'</td><td>'+c.municipios+'</td><td style="color:#D7A92E">'+fmt(c.max)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  document.getElementById('tabContent').innerHTML=html;
+  bindDetailLinks();
+}
+
+// ── MUNICÍPIOS ────────────────────────────────────────────────────────────────
+function renderMunicipios(){
+  var data=getFiltered();
+  var byM={};
+  data.forEach(r=>{ var k=r.municipio||'SEM MUNICÍPIO'; if(!byM[k]) byM[k]=[]; byM[k].push(r); });
+  var muns=Object.keys(byM).map(m=>{
+    var vs=byM[m];
+    return {municipio:m,clientes:uniq(vs.map(r=>r.cliente)).length,hibridos:uniq(vs.map(r=>r.hibrido)).length,
+      media:avg(vs.map(r=>r.produtividade)),max:Math.max(...vs.map(r=>r.produtividade))};
+  }).sort((a,b)=>b.media-a.media);
+
+  var html='<div class="card-table"><table><thead><tr><th>Município</th><th>Clientes</th><th>Híbridos</th><th>Média</th><th>Maior</th></tr></thead><tbody>'+
+    muns.map(m=>'<tr data-detail="municipio:'+m.municipio+'"><td class="font-semibold">'+m.municipio+'</td><td>'+m.clientes+'</td><td>'+m.hibridos+'</td><td style="color:#D7A92E">'+fmt(m.media)+'</td><td style="color:#A39C82">'+fmt(m.max)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  document.getElementById('tabContent').innerHTML=html;
+  bindDetailLinks();
+}
+
+// ── MATRIZ HÍBRIDO × RTV ──────────────────────────────────────────────────────
+function renderMatriz(){
+  var data=getFiltered();
+  if(!data.length){ document.getElementById('tabContent').innerHTML='<div class="chart-box text-center py-8" style="color:#A39C82">Sem dados.</div>'; return; }
+
+  var hibridos=uniq(data.map(r=>r.hibrido));
+  var rtvs=uniq(data.map(r=>r.rtv||'SEM RTV'));
+
+  // monta matriz de médias
+  var matrix={};
+  var mediaGeral={};
+  hibridos.forEach(h=>{
+    matrix[h]={};
+    var allH=data.filter(r=>r.hibrido===h).map(r=>r.produtividade);
+    mediaGeral[h]=avg(allH);
+    rtvs.forEach(r=>{
+      var vs=data.filter(d=>d.hibrido===h&&(d.rtv||'SEM RTV')===r).map(d=>d.produtividade);
+      matrix[h][r]=vs.length?avg(vs):null;
+    });
+  });
+
+  // max para heatmap
+  var allVals=data.map(r=>r.produtividade);
+  var maxVal=Math.max(...allVals);
+  var minVal=Math.min(...allVals);
+
+  function heatClass(v){
+    if(v===null) return '';
+    var pct=(v-minVal)/(maxVal-minVal||1);
+    if(pct<0.2) return 'cell-heat-1';
+    if(pct<0.4) return 'cell-heat-2';
+    if(pct<0.6) return 'cell-heat-3';
+    if(pct<0.8) return 'cell-heat-4';
+    return 'cell-heat-5';
+  }
+
+  var html='<div class="mb-4 text-sm" style="color:#A39C82">Média de produtividade de cada híbrido por RTV. Cores mais escuras = maior produtividade.</div>';
+  html+='<div class="card-table mb-6"><table class="matrix-table"><thead><tr>';
+  html+='<th>Híbrido</th>';
+  rtvs.forEach(r=>{ html+='<th>'+r+'</th>'; });
+  html+='<th style="color:#D7A92E">Média Geral</th>';
+  html+='</tr></thead><tbody>';
+
+  // ordena híbridos por média geral desc
+  var hibsOrdered=[...hibridos].sort((a,b)=>mediaGeral[b]-mediaGeral[a]);
+
+  hibsOrdered.forEach(h=>{
+    html+='<tr>';
+    html+='<td>'+h+'</td>';
+    rtvs.forEach(r=>{
+      var v=matrix[h][r];
+      var cls=heatClass(v);
+      html+='<td class="'+cls+'" style="color:'+(v!==null?'#F2EEDF':'#3B3725')+'">'+(v!==null?fmt(v):'—')+'</td>';
+    });
+    html+='<td style="color:#D7A92E;font-weight:700">'+fmt(mediaGeral[h])+'</td>';
+    html+='</tr>';
+  });
+
+  html+='</tbody></table></div>';
+
+  // Gráfico comparativo: híbridos × RTVs (multisérie)
+  html+='<div class="chart-box"><div class="font-head text-base mb-3">Comportamento dos Híbridos por RTV</div><div id="chtMatriz"></div></div>';
+
+  document.getElementById('tabContent').innerHTML=html;
+
+  // prepara séries: uma série por RTV
+  var series=rtvs.map((r,i)=>({
+    name: r,
+    data: hibsOrdered.map(h=>matrix[h][r]!==null?+fmt(matrix[h][r]):null)
+  }));
+
+  charts.matriz=new ApexCharts(document.getElementById('chtMatriz'),{
+    chart:{type:'bar',height:320,background:'transparent',toolbar:{show:false},stacked:false},
+    series:series,
+    xaxis:{categories:hibsOrdered,labels:{style:{colors:'#A39C82',fontSize:'11px'}}},
+    yaxis:{labels:{style:{colors:'#A39C82'}}},
+    colors:CHART_COLORS,
+    plotOptions:{bar:{borderRadius:3,columnWidth:'70%',groupPadding:0.1}},
+    legend:{labels:{colors:'#A39C82'},position:'top'},
+    grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+  }); charts.matriz.render();
+}
+
+// ── DETAIL ────────────────────────────────────────────────────────────────────
+function renderDetail(){
+  var type=detailView.type, val=detailView.value;
+  var data=getFiltered().filter(r=>{
+    if(type==='hibrido') return r.hibrido===val;
+    if(type==='rtv') return (r.rtv||'SEM RTV')===val;
+    if(type==='cliente') return r.cliente===val;
+    return r.municipio===val;
+  });
+
+  var html='<button class="back-btn mb-4" id="backBtn">← Voltar</button>';
+  html+='<h2 class="font-head text-2xl font-semibold mb-4">'+val+'</h2>';
+
+  if(!data.length){
+    html+='<div class="chart-box py-8 text-center" style="color:#A39C82">Sem dados para os filtros atuais.</div>';
+    document.getElementById('tabContent').innerHTML=html;
+    bindBack(); return;
+  }
+
+  var vals=data.map(r=>r.produtividade);
+  var med=avg(vals);
+
+  if(type==='hibrido'){
+    var nM=uniq(data.map(r=>r.municipio)).length;
+    var nC=uniq(data.map(r=>r.cliente)).length;
+    var nR=uniq(data.map(r=>r.rtv)).length;
+    // média geral do híbrido em todos os registros (não filtrado por safra)
+    var allHib=records.filter(r=>r.hibrido===val);
+    var medGeral=avg(allHib.map(r=>r.produtividade));
+    html+='<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">'+
+      kpiHTML('Áreas',data.length,'')+
+      kpiHTML('Média (filtro)',fmt(med),'')+
+      kpiHTML('Média Geral',fmt(medGeral),'todos os registros')+
+      kpiHTML('RTVs / Municípios',nR+' / '+nM,nC+' clientes')+
+      '</div>';
+    html+='<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">';
+    html+='<div class="chart-box"><div class="font-head text-sm mb-2">Histórico por Safra</div><div id="chtD1"></div></div>';
+    html+='<div class="chart-box"><div class="font-head text-sm mb-2">Média por RTV</div><div id="chtD2"></div></div>';
+    html+='</div>';
+  } else if(type==='rtv'){
+    var nM=uniq(data.map(r=>r.municipio)).length;
+    var hibs=uniq(data.map(r=>r.hibrido));
+    html+='<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">'+
+      kpiHTML('Áreas',data.length,'')+
+      kpiHTML('Média',fmt(med),'')+
+      kpiHTML('Híbridos',hibs.length,'')+
+      kpiHTML('Municípios',nM,'')+
+      '</div>';
+    html+='<div class="chart-box mb-4"><div class="font-head text-sm mb-2">Produtividade por Híbrido</div><div id="chtD1"></div></div>';
+  } else if(type==='cliente'){
+    var nM=uniq(data.map(r=>r.municipio)).length;
+    var hibs=uniq(data.map(r=>r.hibrido));
+    html+='<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">'+
+      kpiHTML('Áreas',data.length,'')+kpiHTML('Municípios',nM,'')+kpiHTML('Maior',fmt(Math.max(...vals)),'')+kpiHTML('Híbridos',hibs.length,hibs.slice(0,3).join(', '))+
+      '</div>';
+    html+='<div class="chart-box mb-4"><div class="font-head text-sm mb-2">Produtividade por Híbrido</div><div id="chtD1"></div></div>';
+  } else {
+    var nC=uniq(data.map(r=>r.cliente)).length;
+    var nH=uniq(data.map(r=>r.hibrido)).length;
+    html+='<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">'+
+      kpiHTML('Clientes',nC,'')+kpiHTML('Híbridos',nH,'')+kpiHTML('Média',fmt(med),'')+kpiHTML('Maior',fmt(Math.max(...vals)),'')+
+      '</div>';
+    html+='<div class="chart-box mb-4"><div class="font-head text-sm mb-2">Produtividade por Híbrido</div><div id="chtD1"></div></div>';
+  }
+
+  // Tabela de registros
+  html+='<div class="card-table"><table><thead><tr><th>Safra</th><th>Híbrido</th><th>Prod.</th><th>Município</th><th>Tipo</th><th>Cliente</th><th>RTV</th></tr></thead><tbody>'+
+    data.sort((a,b)=>b.produtividade-a.produtividade).map(r=>
+      '<tr><td>'+r.safra+'</td><td>'+r.hibrido+'</td><td style="color:#D7A92E;font-weight:600">'+fmt(r.produtividade)+'</td><td style="color:#A39C82">'+r.municipio+'</td><td><span class="badge" style="background:'+(TIPO_COLOR[r.tipo]||C.rust)+'">'+r.tipo+'</span></td><td style="color:#A39C82">'+r.cliente+'</td><td style="color:#A39C82">'+r.rtv+'</td></tr>'
+    ).join('')+'</tbody></table></div>';
+
+  document.getElementById('tabContent').innerHTML=html;
+  bindBack();
+
+  // Gráfico 1
+  var el1=document.getElementById('chtD1');
+  if(el1){
+    if(type==='hibrido'){
+      var safras=uniq(data.map(r=>r.safra)).sort();
+      var sAvg=safras.map(s=>{ var sd=data.filter(r=>r.safra===s); return +fmt(avg(sd.map(r=>r.produtividade))); });
+      charts.d1=new ApexCharts(el1,{
+        chart:{type:'bar',height:220,background:'transparent',toolbar:{show:false}},
+        series:[{name:'Média',data:sAvg}],
+        xaxis:{categories:safras,labels:{style:{colors:'#A39C82'}}},
+        yaxis:{labels:{style:{colors:'#A39C82'}}},
+        colors:[C.gold],plotOptions:{bar:{borderRadius:4,columnWidth:'50%'}},
+        grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+      });
+    } else {
+      var byH={};
+      data.forEach(r=>{ if(!byH[r.hibrido]) byH[r.hibrido]=[]; byH[r.hibrido].push(r.produtividade); });
+      var hKeys=Object.keys(byH).sort((a,b)=>avg(byH[b])-avg(byH[a]));
+      var hAvg=hKeys.map(h=>+fmt(avg(byH[h])));
+      charts.d1=new ApexCharts(el1,{
+        chart:{type:'bar',height:220,background:'transparent',toolbar:{show:false}},
+        series:[{name:'Média',data:hAvg}],
+        xaxis:{categories:hKeys,labels:{style:{colors:'#A39C82',fontSize:'11px'}}},
+        yaxis:{labels:{style:{colors:'#A39C82'}}},
+        colors:[C.green],plotOptions:{bar:{borderRadius:4,columnWidth:'50%'}},
+        grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+      });
+    }
+    charts.d1.render();
+  }
+
+  // Gráfico 2 — Híbrido: média por RTV
+  var el2=document.getElementById('chtD2');
+  if(el2&&type==='hibrido'){
+    var byR={};
+    data.forEach(r=>{ var k=r.rtv||'SEM RTV'; if(!byR[k]) byR[k]=[]; byR[k].push(r.produtividade); });
+    var rKeys=Object.keys(byR).sort((a,b)=>avg(byR[b])-avg(byR[a]));
+    var rAvg=rKeys.map(r=>+fmt(avg(byR[r])));
+    charts.d2=new ApexCharts(el2,{
+      chart:{type:'bar',height:220,background:'transparent',toolbar:{show:false}},
+      series:[{name:'Média',data:rAvg}],
+      xaxis:{categories:rKeys,labels:{style:{colors:'#A39C82',fontSize:'11px'}}},
+      yaxis:{labels:{style:{colors:'#A39C82'}}},
+      colors:[C.purple],plotOptions:{bar:{borderRadius:4,columnWidth:'50%'}},
+      grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+    }); charts.d2.render();
+  }
+}
+
+function bindDetailLinks(){
+  document.querySelectorAll('[data-detail]').forEach(el=>{
+    el.addEventListener('click',function(){
+      var parts=el.dataset.detail.split(':');
+      detailView={type:parts[0],value:parts.slice(1).join(':')};
+      renderTab();
+    });
+  });
+}
+function bindBack(){
+  var btn=document.getElementById('backBtn');
+  if(btn) btn.addEventListener('click',()=>{ detailView=null; renderTab(); });
+}
+
+// ── SUBTITLE ─────────────────────────────────────────────────────────────────
+function updateSubtitle(){
+  var nH=uniq(records.map(r=>r.hibrido)).length;
+  var nR=uniq(records.map(r=>r.rtv)).length;
+  var nM=uniq(records.map(r=>r.municipio)).length;
+  document.getElementById('subtitle').textContent=
+    records.length+' registros · '+nH+' híbridos · '+nR+' RTVs · '+nM+' municípios';
+}
+
+function renderSafraChecks(){
+  var safras=getAllSafras();
+  if(!selectedSafras.length) selectedSafras=safras.slice();
+  var html=safras.map(s=>
+    '<label class="safra-check"><input type="checkbox" value="'+s+'"'+(selectedSafras.indexOf(s)>=0?' checked':'')+'>'+s+'</label>'
+  ).join('');
+  document.getElementById('safraChecks').innerHTML=html;
+  document.querySelectorAll('#safraChecks input').forEach(cb=>{
+    cb.addEventListener('change',function(){
+      selectedSafras=[];
+      document.querySelectorAll('#safraChecks input:checked').forEach(c=>selectedSafras.push(c.value));
+      renderTab();
+    });
+  });
+}
+
+function renderAll(){
+  updateSubtitle();
+  renderSafraChecks();
+  renderTab();
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+fetchAndRender(false);
+</script>
+</body>
+</html>
